@@ -99,7 +99,7 @@ export default function HomeScreen() {
               {productsQuery.isFetchingNextPage
                 ? "Loading more…"
                 : productsQuery.hasNextPage
-                  ? "Load 20 more products"
+                  ? "Load 10 more products"
                   : "You have viewed all products"}
             </button>
           </div>
