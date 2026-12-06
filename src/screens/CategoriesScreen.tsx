@@ -1,133 +1,214 @@
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
+import {
+  Link,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
 import ProductCard from "../components/products/ProductCard";
 import { useCatalogProducts } from "../hooks/useStoreProducts";
 import { formatCurrency } from "../lib/formatCurrency";
 import type { Product } from "../types/product";
 
-const CATEGORY_FILTERS = [
-  { id: "beauty", label: "Beauty", slugs: ["beauty", "fragrances", "skin-care"] },
-  { id: "appliances", label: "Appliances", slugs: [] },
-  { id: "men-shoes", label: "Men Shoes", slugs: ["mens-shoes"] },
-  { id: "men-bag", label: "Men's Bag", slugs: [] },
-  { id: "men-wear", label: "Men's Wear", slugs: ["mens-shirts", "mens-watches"] },
-  { id: "guitar", label: "Guitar", slugs: [] },
-  { id: "healthcare", label: "Healthcare", slugs: [] },
-  { id: "kids-care", label: "Kids Care", slugs: [] },
-  { id: "kids-fashion", label: "Kids Fashion", slugs: [] },
+const DEPARTMENTS = [
   {
-    id: "women",
-    label: "Women",
-    slugs: ["womens-dresses", "womens-jewellery", "womens-shoes", "womens-watches"],
+    id: "appliances",
+    label: "Appliances",
+    slugs: ["kitchen-accessories", "home-decoration"],
   },
-  { id: "women-bag", label: "Women's Bag", slugs: ["womens-bags"] },
+  {
+    id: "phones",
+    label: "Phones & Tablets",
+    slugs: ["smartphones", "tablets", "mobile-accessories"],
+  },
+  {
+    id: "beauty",
+    label: "Health & Beauty",
+    slugs: ["beauty", "fragrances", "skin-care"],
+  },
+  {
+    id: "home",
+    label: "Home & Office",
+    slugs: ["furniture", "home-decoration", "kitchen-accessories"],
+  },
+  {
+    id: "electronics",
+    label: "Electronics",
+    slugs: ["laptops", "smartphones", "tablets", "mobile-accessories"],
+  },
+  {
+    id: "fashion",
+    label: "Fashion",
+    slugs: [
+      "tops",
+      "mens-shirts",
+      "mens-shoes",
+      "mens-watches",
+      "womens-bags",
+      "womens-dresses",
+      "womens-jewellery",
+      "womens-shoes",
+      "womens-watches",
+    ],
+  },
+  {
+    id: "supermarket",
+    label: "Supermarket",
+    slugs: ["groceries"],
+  },
+  {
+    id: "computing",
+    label: "Computing",
+    slugs: ["laptops"],
+  },
+  {
+    id: "baby",
+    label: "Baby Products",
+    slugs: [],
+  },
+  {
+    id: "gaming",
+    label: "Gaming",
+    slugs: [],
+  },
 ] as const;
 
-type SortOption = "featured" | "price-low" | "price-high" | "rating";
+type SortOrder = "featured" | "price-low" | "price-high" | "rating";
 
-function getSelectedCategoryIds(searchParams: URLSearchParams, routeCategory?: string) {
-  const fromQuery = searchParams.getAll("category");
-  if (fromQuery.length > 0) return fromQuery;
+function getSelectedDepartments(
+  searchParams: URLSearchParams,
+  routeCategory?: string,
+): string[] {
+  const departmentsFromUrl = searchParams.getAll("department");
 
-  const routeMatch = CATEGORY_FILTERS.find((filter) =>
-    filter.slugs.some((slug) => slug === routeCategory),
+  if (departmentsFromUrl.length > 0) {
+    return departmentsFromUrl;
+  }
+
+  const routeMatch = DEPARTMENTS.find(
+    (department) =>
+      department.id === routeCategory ||
+      department.slugs.some((slug) => slug === routeCategory),
   );
+
   return routeMatch ? [routeMatch.id] : [];
 }
 
-function matchesCategories(product: Product, selectedIds: string[]) {
-  if (selectedIds.length === 0) return true;
-  const selectedSlugs = CATEGORY_FILTERS
-    .filter((filter) => selectedIds.includes(filter.id))
-    .flatMap((filter) => filter.slugs);
+function productMatchesDepartments(
+  product: Product,
+  selectedDepartments: string[],
+): boolean {
+  if (selectedDepartments.length === 0) {
+    return true;
+  }
+
+  const selectedSlugs = DEPARTMENTS
+    .filter((department) => selectedDepartments.includes(department.id))
+    .flatMap((department) => department.slugs);
+
   return selectedSlugs.some((slug) => slug === product.category);
 }
+
+type FilterPanelProps = {
+  idPrefix: string;
+  products: Product[];
+  selectedDepartments: string[];
+  maxPrice: number;
+  priceCeiling: number;
+  inStockOnly: boolean;
+  onToggleDepartment: (departmentId: string) => void;
+  onChangePrice: (value: number) => void;
+  onToggleStock: () => void;
+  onClearFilters: () => void;
+};
 
 function FilterPanel({
   idPrefix,
   products,
-  selectedIds,
+  selectedDepartments,
   maxPrice,
   priceCeiling,
   inStockOnly,
-  onToggleCategory,
+  onToggleDepartment,
   onChangePrice,
   onToggleStock,
-  onClear,
-}: {
-  idPrefix: string;
-  products: Product[];
-  selectedIds: string[];
-  maxPrice: number;
-  priceCeiling: number;
-  inStockOnly: boolean;
-  onToggleCategory: (id: string) => void;
-  onChangePrice: (value: number) => void;
-  onToggleStock: () => void;
-  onClear: () => void;
-}) {
+  onClearFilters,
+}: FilterPanelProps) {
   return (
-    <div className="space-y-6 rounded-2xl border border-stone-200 bg-white p-5">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold">Filters</h2>
+    <div className="space-y-6 rounded-lg border border-stone-200 bg-white p-4">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-bold">Filters</h2>
+
         <button
           type="button"
-          onClick={onClear}
-          className="text-sm font-medium text-green-900 hover:underline"
+          onClick={onClearFilters}
+          className="shrink-0 text-xs font-semibold text-orange-800 hover:underline"
         >
           Clear all
         </button>
       </div>
 
       <fieldset className="border-b border-stone-200 pb-5">
-        <legend className="mb-4 font-semibold">Price</legend>
-        <label htmlFor={`${idPrefix}-price-filter`} className="sr-only">
+        <legend className="mb-3 text-sm font-semibold">Price</legend>
+
+        <label htmlFor={`${idPrefix}-price`} className="sr-only">
           Maximum price
         </label>
+
         <input
-          id={`${idPrefix}-price-filter`}
+          id={`${idPrefix}-price`}
           type="range"
           min="0"
           max={priceCeiling || 1}
           step="1"
           value={Math.min(maxPrice, priceCeiling || maxPrice)}
           onChange={(event) => onChangePrice(Number(event.target.value))}
-          className="w-full accent-green-800"
+          className="w-full accent-orange-600"
         />
-        <div className="mt-2 flex justify-between text-sm text-stone-600">
+
+        <div className="mt-2 flex justify-between gap-2 text-xs text-stone-500">
           <span>{formatCurrency(0)}</span>
           <span>Up to {formatCurrency(maxPrice)}</span>
         </div>
       </fieldset>
 
       <fieldset className="border-b border-stone-200 pb-5">
-        <legend className="mb-3 font-semibold">Category</legend>
-        <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
-          {CATEGORY_FILTERS.map((filter) => {
-            const count = products.filter((product) =>
-              filter.slugs.some((slug) => slug === product.category),
+        <legend className="mb-3 text-sm font-semibold">Category</legend>
+
+        <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
+          {DEPARTMENTS.map((department) => {
+            const productCount = products.filter((product) =>
+              department.slugs.some((slug) => slug === product.category),
             ).length;
-            const unavailable = count === 0;
+
+            const unavailable = productCount === 0;
 
             return (
               <label
-                key={filter.id}
+                key={department.id}
+                title={
+                  unavailable
+                    ? "No matching products are available in the demo catalogue."
+                    : undefined
+                }
                 className={`flex items-center justify-between gap-2 text-sm ${
-                  unavailable ? "cursor-not-allowed text-stone-400" : "cursor-pointer text-stone-700"
+                  unavailable
+                    ? "cursor-not-allowed text-stone-400"
+                    : "cursor-pointer text-stone-700"
                 }`}
-                title={unavailable ? "No products in this category are available in the DummyJSON demo catalogue." : undefined}
               >
                 <span className="flex items-center gap-2">
                   <input
                     type="checkbox"
-                    checked={selectedIds.includes(filter.id)}
+                    checked={selectedDepartments.includes(department.id)}
                     disabled={unavailable}
-                    onChange={() => onToggleCategory(filter.id)}
-                    className="h-4 w-4 rounded border-stone-300 accent-green-800"
+                    onChange={() => onToggleDepartment(department.id)}
+                    className="accent-orange-600"
                   />
-                  {filter.label}
+                  {department.label}
                 </span>
-                <span className="text-xs">{count || "—"}</span>
+
+                <span className="text-xs">{productCount || "—"}</span>
               </label>
             );
           })}
@@ -135,13 +216,14 @@ function FilterPanel({
       </fieldset>
 
       <fieldset>
-        <legend className="mb-3 font-semibold">Availability</legend>
+        <legend className="mb-3 text-sm font-semibold">Availability</legend>
+
         <label className="flex cursor-pointer items-center gap-2 text-sm text-stone-700">
           <input
             type="checkbox"
             checked={inStockOnly}
             onChange={onToggleStock}
-            className="h-4 w-4 rounded border-stone-300 accent-green-800"
+            className="accent-orange-600"
           />
           In stock
         </label>
@@ -154,150 +236,227 @@ export default function CategoriesScreen() {
   const { category: routeCategory } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+
   const catalogQuery = useCatalogProducts();
-  const allProducts = catalogQuery.data?.products ?? [];
-  const selectedIds = getSelectedCategoryIds(searchParams, routeCategory);
-  const highestPrice = Math.ceil(
-    Math.max(...allProducts.map((product) => product.price), 1),
+  const products = catalogQuery.data?.products ?? [];
+
+  const selectedDepartments = getSelectedDepartments(
+    searchParams,
+    routeCategory,
   );
-  const requestedMaxPrice = Number(searchParams.get("maxPrice") ?? highestPrice);
+
+  const priceCeiling = Math.ceil(
+    Math.max(...products.map((product) => product.price), 1),
+  );
+
+  const requestedMaxPrice = Number(
+    searchParams.get("maxPrice") ?? priceCeiling,
+  );
+
   const maxPrice = Number.isFinite(requestedMaxPrice)
-    ? Math.min(Math.max(0, requestedMaxPrice), highestPrice)
-    : highestPrice;
+    ? Math.min(Math.max(0, requestedMaxPrice), priceCeiling)
+    : priceCeiling;
+
   const inStockOnly = searchParams.get("inStock") === "1";
-  const sort = (searchParams.get("sort") ?? "featured") as SortOption;
+  const requestedSort = searchParams.get("sort");
+
+  const sortOrder: SortOrder =
+    requestedSort === "price-low" ||
+    requestedSort === "price-high" ||
+    requestedSort === "rating"
+      ? requestedSort
+      : "featured";
 
   function updateFilters(changes: {
-    categories?: string[];
+    departments?: string[];
     maxPrice?: number;
-    inStock?: boolean;
-    sort?: SortOption;
+    inStockOnly?: boolean;
+    sortOrder?: SortOrder;
   }) {
-    const params = new URLSearchParams(searchParams);
-    if (changes.categories) {
-      params.delete("category");
-      changes.categories.forEach((id) => params.append("category", id));
+    const nextParams = new URLSearchParams(searchParams);
+
+    // Preserve a category selected through /categories/:category when another
+    // filter is changed, by moving it into the query string.
+    if (
+      nextParams.getAll("department").length === 0 &&
+      selectedDepartments.length > 0
+    ) {
+      selectedDepartments.forEach((id) =>
+        nextParams.append("department", id),
+      );
     }
+
+    if (changes.departments !== undefined) {
+      nextParams.delete("department");
+      changes.departments.forEach((id) =>
+        nextParams.append("department", id),
+      );
+    }
+
     if (changes.maxPrice !== undefined) {
-      if (changes.maxPrice >= highestPrice) params.delete("maxPrice");
-      else params.set("maxPrice", String(changes.maxPrice));
-    }
-    if (changes.inStock !== undefined) {
-      if (changes.inStock) params.set("inStock", "1");
-      else params.delete("inStock");
-    }
-    if (changes.sort !== undefined) {
-      if (changes.sort === "featured") params.delete("sort");
-      else params.set("sort", changes.sort);
+      if (changes.maxPrice >= priceCeiling) {
+        nextParams.delete("maxPrice");
+      } else {
+        nextParams.set("maxPrice", String(changes.maxPrice));
+      }
     }
 
-    const query = params.toString();
-    navigate({ pathname: "/categories", search: query ? `?${query}` : "" });
+    if (changes.inStockOnly !== undefined) {
+      if (changes.inStockOnly) {
+        nextParams.set("inStock", "1");
+      } else {
+        nextParams.delete("inStock");
+      }
+    }
+
+    if (changes.sortOrder !== undefined) {
+      if (changes.sortOrder === "featured") {
+        nextParams.delete("sort");
+      } else {
+        nextParams.set("sort", changes.sortOrder);
+      }
+    }
+
+    const queryString = nextParams.toString();
+
+    navigate({
+      pathname: "/categories",
+      search: queryString ? `?${queryString}` : "",
+    });
   }
 
-  function toggleCategory(id: string) {
-    const next = selectedIds.includes(id)
-      ? selectedIds.filter((selected) => selected !== id)
-      : [...selectedIds, id];
-    updateFilters({ categories: next });
+  function toggleDepartment(departmentId: string) {
+    const nextDepartments = selectedDepartments.includes(departmentId)
+      ? selectedDepartments.filter((id) => id !== departmentId)
+      : [...selectedDepartments, departmentId];
+
+    updateFilters({ departments: nextDepartments });
   }
 
-  const filteredProducts = allProducts.filter((product) =>
-      matchesCategories(product, selectedIds) &&
+  const visibleProducts = products.filter(
+    (product) =>
+      productMatchesDepartments(product, selectedDepartments) &&
       product.price <= maxPrice &&
       (!inStockOnly || product.stock > 0),
   );
 
-  if (sort === "price-low") filteredProducts.sort((a, b) => a.price - b.price);
-  if (sort === "price-high") filteredProducts.sort((a, b) => b.price - a.price);
-  if (sort === "rating") filteredProducts.sort((a, b) => b.rating - a.rating);
+  if (sortOrder === "price-low") {
+    visibleProducts.sort((a, b) => a.price - b.price);
+  } else if (sortOrder === "price-high") {
+    visibleProducts.sort((a, b) => b.price - a.price);
+  } else if (sortOrder === "rating") {
+    visibleProducts.sort((a, b) => b.rating - a.rating);
+  }
 
-  const heading = selectedIds.length === 1
-    ? CATEGORY_FILTERS.find((filter) => filter.id === selectedIds[0])?.label ?? "Shop by category"
-    : "Shop by category";
+  const heading =
+    selectedDepartments.length === 1
+      ? DEPARTMENTS.find(
+          (department) => department.id === selectedDepartments[0],
+        )?.label ?? "All departments"
+      : "All departments";
 
-  const filters = (
-    <FilterPanel
-      idPrefix="desktop"
-      products={allProducts}
-      selectedIds={selectedIds}
-      maxPrice={maxPrice}
-      priceCeiling={highestPrice}
-      inStockOnly={inStockOnly}
-      onToggleCategory={toggleCategory}
-      onChangePrice={(value) => updateFilters({ maxPrice: value })}
-      onToggleStock={() => updateFilters({ inStock: !inStockOnly })}
-      onClear={() => navigate("/categories")}
-    />
-  );
+  const filterPanelProps = {
+    products,
+    selectedDepartments,
+    maxPrice,
+    priceCeiling,
+    inStockOnly,
+    onToggleDepartment: toggleDepartment,
+    onChangePrice: (value: number) =>
+      updateFilters({ maxPrice: value }),
+    onToggleStock: () =>
+      updateFilters({ inStockOnly: !inStockOnly }),
+    onClearFilters: () => navigate("/categories"),
+  };
 
   return (
-    <section className="space-y-6">
-      <nav aria-label="Breadcrumb" className="text-sm text-stone-500">
-        <Link to="/" className="hover:text-green-900">Home</Link>
+    <section className="space-y-5">
+      <nav aria-label="Breadcrumb" className="text-xs text-stone-500">
+        <Link to="/" className="hover:text-orange-800">
+          Home
+        </Link>
         <span className="px-2">/</span>
         <span className="text-stone-800">{heading}</span>
       </nav>
 
-      <div className="rounded-3xl bg-gradient-to-r from-green-950 via-green-900 to-emerald-800 px-6 py-8 text-white sm:px-10 sm:py-10">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-green-200">Little market collection</p>
-        <h1 className="mt-2 text-3xl font-bold sm:text-4xl">{heading}</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-green-100 sm:text-base">
-          Find everyday favourites with simple filters for price, category, and availability.
+      <div className="rounded-lg bg-white px-5 py-6 sm:px-8">
+        <p className="text-xs font-bold uppercase tracking-widest text-orange-800">
+          Little market departments
+        </p>
+        <h1 className="mt-2 text-2xl font-extrabold sm:text-3xl">
+          {heading}
+        </h1>
+        <p className="mt-2 text-sm text-stone-600">
+          Browse products and filter by price, category, or availability.
         </p>
       </div>
 
       {catalogQuery.isPending && (
-        <p role="status" className="rounded-2xl bg-white p-8 text-center text-stone-600">
-          Loading the product collection…
+        <p
+          role="status"
+          className="rounded-lg bg-white p-8 text-center text-stone-600"
+        >
+          Loading departments…
         </p>
       )}
 
       {catalogQuery.isError && (
-        <p role="alert" className="rounded-2xl bg-red-50 p-5 text-red-800">
-          The collection could not be loaded. Please refresh the page or try again later.
+        <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-800">
+          The product catalogue could not be loaded. Please try again.
         </p>
       )}
 
       {catalogQuery.data && (
-        <div className="grid items-start gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
-          <aside className="hidden lg:block">{filters}</aside>
+        <div className="grid items-start gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
+          {/* Desktop sidebar stays below the sticky site header while scrolling. */}
+          <aside className="hidden self-start lg:sticky lg:top-32 lg:block lg:max-h-[calc(100dvh-9rem)] lg:overflow-y-auto">
+            <FilterPanel
+              idPrefix="desktop"
+              {...filterPanelProps}
+            />
+          </aside>
 
           <div className="min-w-0">
-            <details className="group mb-4 rounded-2xl border border-stone-200 bg-white lg:hidden">
-              <summary className="flex cursor-pointer list-none items-center justify-between p-4 font-semibold">
-                <span className="flex items-center gap-2"><SlidersHorizontal size={18} /> Filters</span>
-                <ChevronDown className="transition group-open:rotate-180" size={18} />
+            {/* On phones and tablets, the collapsible filter bar also stays sticky. */}
+            <details className="group sticky top-28 z-30 mb-4 max-h-[calc(100dvh-8rem)] overflow-y-auto rounded-lg border border-stone-200 bg-white shadow-sm lg:hidden">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 p-4 font-semibold">
+                <span className="flex items-center gap-2">
+                  <SlidersHorizontal size={18} aria-hidden="true" />
+                  Filters
+                </span>
+                <ChevronDown
+                  size={18}
+                  aria-hidden="true"
+                  className="transition group-open:rotate-180"
+                />
               </summary>
+
               <div className="border-t border-stone-200 p-3">
                 <FilterPanel
                   idPrefix="mobile"
-                  products={allProducts}
-                  selectedIds={selectedIds}
-                  maxPrice={maxPrice}
-                  priceCeiling={highestPrice}
-                  inStockOnly={inStockOnly}
-                  onToggleCategory={toggleCategory}
-                  onChangePrice={(value) => updateFilters({ maxPrice: value })}
-                  onToggleStock={() => updateFilters({ inStock: !inStockOnly })}
-                  onClear={() => navigate("/categories")}
+                  {...filterPanelProps}
                 />
               </div>
             </details>
 
-            <div className="mb-4 flex flex-col justify-between gap-3 rounded-2xl border border-stone-200 bg-white p-4 sm:flex-row sm:items-center">
-              <div>
-                <h2 className="font-semibold">{heading} products</h2>
-                <p className="mt-1 text-sm text-stone-500">
-                  Showing {filteredProducts.length} of {allProducts.length} products
-                </p>
-              </div>
-              <label className="flex items-center gap-2 text-sm text-stone-600">
+            <div className="mb-4 flex flex-col justify-between gap-3 rounded-lg border border-stone-200 bg-white p-4 sm:flex-row sm:items-center">
+              <p className="text-sm text-stone-600">
+                <strong className="text-stone-900">
+                  {visibleProducts.length}
+                </strong>{" "}
+                products
+              </p>
+
+              <label className="flex items-center gap-2 text-sm">
                 Sort by
                 <select
-                  value={sort}
-                  onChange={(event) => updateFilters({ sort: event.target.value as SortOption })}
-                  className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-stone-800 outline-none focus:border-green-700"
+                  value={sortOrder}
+                  onChange={(event) =>
+                    updateFilters({
+                      sortOrder: event.target.value as SortOrder,
+                    })
+                  }
+                  className="rounded border border-stone-300 bg-white px-3 py-2"
                 >
                   <option value="featured">Featured</option>
                   <option value="price-low">Price: low to high</option>
@@ -307,43 +466,65 @@ export default function CategoriesScreen() {
               </label>
             </div>
 
-            {(selectedIds.length > 0 || inStockOnly || maxPrice < highestPrice) && (
+            {(selectedDepartments.length > 0 ||
+              inStockOnly ||
+              maxPrice < priceCeiling) && (
               <div className="mb-4 flex flex-wrap items-center gap-2">
-                {selectedIds.map((id) => {
-                  const label = CATEGORY_FILTERS.find((item) => item.id === id)?.label ?? id;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => toggleCategory(id)}
-                      className="inline-flex items-center gap-1 rounded-full bg-green-100 px-3 py-1.5 text-xs font-medium text-green-900"
-                    >
-                      {label}<X size={13} />
-                    </button>
-                  );
-                })}
-                {inStockOnly && <span className="rounded-full bg-green-100 px-3 py-1.5 text-xs font-medium text-green-900">In stock</span>}
-                {maxPrice < highestPrice && <span className="rounded-full bg-green-100 px-3 py-1.5 text-xs font-medium text-green-900">Up to {formatCurrency(maxPrice)}</span>}
-                <button type="button" onClick={() => navigate("/categories")} className="px-2 text-xs font-semibold text-stone-500 underline">Clear filters</button>
+                {selectedDepartments.map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => toggleDepartment(id)}
+                    className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-3 py-1.5 text-xs text-orange-900"
+                  >
+                    {DEPARTMENTS.find((department) => department.id === id)
+                      ?.label ?? id}
+                    <X size={13} aria-hidden="true" />
+                  </button>
+                ))}
+
+                {inStockOnly && (
+                  <span className="rounded-full bg-orange-100 px-3 py-1.5 text-xs text-orange-900">
+                    In stock
+                  </span>
+                )}
+
+                {maxPrice < priceCeiling && (
+                  <span className="rounded-full bg-orange-100 px-3 py-1.5 text-xs text-orange-900">
+                    Up to {formatCurrency(maxPrice)}
+                  </span>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => navigate("/categories")}
+                  className="text-xs font-semibold text-stone-500 underline"
+                >
+                  Clear filters
+                </button>
               </div>
             )}
 
-            {filteredProducts.length > 0 ? (
+            {visibleProducts.length > 0 ? (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 xl:grid-cols-4">
-                {filteredProducts.map((product) => (
+                {visibleProducts.map((product) => (
                   <ProductCard key={product.id} product={product} />
                 ))}
               </div>
             ) : (
-              <div className="rounded-2xl border border-stone-200 bg-white px-5 py-12 text-center">
-                <h3 className="text-lg font-semibold">No products match these filters</h3>
+              <div className="rounded-lg bg-white p-8 text-center sm:p-10">
+                <h2 className="font-bold">
+                  No products match these filters
+                </h2>
                 <p className="mt-2 text-sm text-stone-600">
-                  Some requested categories are not included in the DummyJSON demo catalogue. Clear the filters or choose an available category.
+                  Try another department or clear your filters. Some
+                  departments don’t have matching products in the demo
+                  catalogue.
                 </p>
                 <button
                   type="button"
                   onClick={() => navigate("/categories")}
-                  className="mt-5 rounded-xl bg-green-800 px-5 py-2.5 font-semibold text-white hover:bg-green-900"
+                  className="mt-4 rounded bg-orange-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-600"
                 >
                   Clear filters
                 </button>

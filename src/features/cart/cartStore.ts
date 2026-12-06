@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { Product } from "../../types/product";
 import type { CartItem } from "../../types/cart";
+import type { Product } from "../../types/product";
 
 type CartState = {
   items: CartItem[];
@@ -18,11 +18,11 @@ export const useCartStore = create<CartState>()(
 
       addItem: (product) =>
         set((state) => {
-          const existingItem = state.items.find(
+          const existing = state.items.find(
             (item) => item.product.id === product.id,
           );
 
-          if (existingItem) {
+          if (existing) {
             return {
               items: state.items.map((item) =>
                 item.product.id === product.id
@@ -39,18 +39,21 @@ export const useCartStore = create<CartState>()(
 
       changeQuantity: (productId, amount) =>
         set((state) => ({
-          items: state.items
-            .map((item) =>
-              item.product.id === productId
-                ? { ...item, quantity: item.quantity + amount }
-                : item,
-            )
-            .filter((item) => item.quantity > 0),
+          items: state.items.map((item) =>
+            item.product.id === productId
+              ? {
+                  ...item,
+                  quantity: Math.max(1, item.quantity + amount),
+                }
+              : item,
+          ),
         })),
 
       removeItem: (productId) =>
         set((state) => ({
-          items: state.items.filter((item) => item.product.id !== productId),
+          items: state.items.filter(
+            (item) => item.product.id !== productId,
+          ),
         })),
 
       clearCart: () => set({ items: [] }),
