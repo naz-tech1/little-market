@@ -8,18 +8,20 @@ export default function CartScreen() {
   const removeItem = useCartStore((state) => state.removeItem);
 
   const subtotal = items.reduce(
-    (sum, item) => sum + item.product.price * item.quantity,
+    (total, item) => total + item.product.price * item.quantity,
     0,
   );
 
   if (items.length === 0) {
     return (
-      <section className="rounded-2xl bg-white p-8 text-center">
+      <section className="rounded-lg bg-white p-8 text-center">
         <h1 className="text-2xl font-bold">Your cart is empty</h1>
-        <p className="mt-2 text-stone-600">Add a product to get started.</p>
+        <p className="mt-2 text-sm text-stone-600">
+          Browse the catalogue and add something you like.
+        </p>
         <Link
           to="/"
-          className="mt-5 inline-flex rounded-xl bg-green-800 px-5 py-3 font-semibold text-white"
+          className="mt-5 inline-flex rounded bg-orange-500 px-5 py-3 font-bold text-white"
         >
           Continue shopping
         </Link>
@@ -29,18 +31,18 @@ export default function CartScreen() {
 
   return (
     <section>
-      <h1 className="text-3xl font-bold">Your cart</h1>
+      <h1 className="text-2xl font-bold sm:text-3xl">Your cart</h1>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="mt-5 grid items-start gap-5 lg:grid-cols-[1fr_320px]">
         <div className="space-y-3">
           {items.map(({ product, quantity }) => (
             <article
               key={product.id}
-              className="flex flex-wrap items-center gap-4 rounded-2xl border border-stone-200 bg-white p-4"
+              className="flex flex-wrap items-center gap-4 rounded-lg border border-stone-200 bg-white p-4"
             >
               <Link
                 to={`/product/${product.id}`}
-                className="flex h-24 w-24 items-center justify-center rounded-xl bg-stone-100 p-2"
+                className="flex h-24 w-24 items-center justify-center rounded bg-stone-100 p-2"
               >
                 <img
                   src={product.thumbnail}
@@ -49,17 +51,17 @@ export default function CartScreen() {
                 />
               </Link>
 
-              <div className="min-w-40 flex-1">
-                <Link to={`/product/${product.id}`} className="font-semibold">
+              <div className="min-w-36 flex-1">
+                <Link to={`/product/${product.id}`} className="font-semibold hover:text-orange-800">
                   {product.title}
                 </Link>
-                <p className="mt-1 text-sm text-stone-600">
+                <p className="mt-1 text-sm text-stone-500">
                   {formatCurrency(product.price)} each
                 </p>
                 <button
                   type="button"
                   onClick={() => removeItem(product.id)}
-                  className="mt-2 text-sm text-rose-700 underline"
+                  className="mt-2 text-xs font-semibold text-rose-700 underline"
                 >
                   Remove
                 </button>
@@ -69,8 +71,9 @@ export default function CartScreen() {
                 <button
                   type="button"
                   aria-label={`Decrease ${product.title} quantity`}
+                  disabled={quantity <= 1}
                   onClick={() => changeQuantity(product.id, -1)}
-                  className="h-9 w-9 rounded-full border border-stone-300"
+                  className="h-9 w-9 rounded-full border border-stone-300 disabled:opacity-40"
                 >
                   −
                 </button>
@@ -87,25 +90,25 @@ export default function CartScreen() {
                 </button>
               </div>
 
-              <strong className="w-full text-right sm:w-24">
+              <strong className="w-full text-right sm:w-28">
                 {formatCurrency(product.price * quantity)}
               </strong>
             </article>
           ))}
         </div>
 
-        <aside className="h-fit rounded-2xl border border-stone-200 bg-white p-5">
-          <h2 className="text-xl font-bold">Order summary</h2>
-          <div className="mt-4 flex justify-between border-b border-stone-200 pb-4">
+        <aside className="rounded-lg border border-stone-200 bg-white p-5">
+          <h2 className="text-lg font-bold">Cart summary</h2>
+          <div className="mt-4 flex justify-between border-b border-stone-200 pb-4 text-sm">
             <span>Subtotal</span>
             <strong>{formatCurrency(subtotal)}</strong>
           </div>
-          <p className="mt-3 text-sm text-stone-500">
-            Shipping is calculated at checkout.
+          <p className="mt-3 text-xs leading-5 text-stone-500">
+            Shipping is calculated in this demo checkout.
           </p>
           <Link
             to="/checkout"
-            className="mt-5 block rounded-xl bg-green-800 px-4 py-3 text-center font-semibold text-white hover:bg-green-900"
+            className="mt-5 block rounded bg-orange-500 px-4 py-3 text-center text-sm font-bold text-white hover:bg-orange-600"
           >
             Continue to checkout
           </Link>

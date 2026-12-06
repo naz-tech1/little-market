@@ -2,56 +2,66 @@ import type { Product, ProductsResponse } from "../types/product";
 
 const API_URL = "https://dummyjson.com";
 
-type ProductRequest = {
+type ProductListOptions = {
   skip?: number;
   limit?: number;
   search?: string;
   signal?: AbortSignal;
 };
 
-async function readResponse<T>(url: string, signal?: AbortSignal): Promise<T> {
+async function requestJson<T>(
+  url: URL,
+  signal?: AbortSignal,
+): Promise<T> {
   const response = await fetch(url, { signal });
 
   if (!response.ok) {
-    throw new Error(`Request failed with status ${response.status}`);
+    throw new Error(`Product request failed (${response.status}).`);
   }
 
   return response.json() as Promise<T>;
 }
 
-export function getProducts({
+function prepareProduct(product: Product): Product {
+  return {
+    ...product,
+    // Illustrative display scaling only; this is not a currency conversion.
+    price: Math.round(product.price),
+  };
+}
+
+export async function getProducts({
   skip = 0,
   limit = 20,
   search = "",
   signal,
-}: ProductRequest = {}) {
+}: ProductListOptions = {}): Promise<ProductsResponse> {
   const endpoint = search.trim()
-    ? `${API_URL}/products/search?q=${encodeURIComponent(search.trim())}`
+    ? `${API_URL}/products/search`
     : `${API_URL}/products`;
 
-  const separator = endpoint.includes("?") ? "&" : "?";
-  const url = `${endpoint}${separator}limit=${limit}&skip=${skip}`;
+  const url = new URL(endpoint);
+  url.searchParams.set("limit", String(limit));
+  url.searchParams.set("skip", String(skip));
 
-  return readResponse<ProductsResponse>(url, signal);
+  if (search.trim()) {
+    url.searchParams.set("q", search.trim());
+  }
+
+  const data = await requestJson<ProductsResponse>(url, signal);
+
+  return {
+    ...data,
+    products: data.products.map(prepareProduct),
+  };
 }
 
-export function getProduct(id: string, signal?: AbortSignal) {
-  return readResponse<Product>(
-    `${API_URL}/products/${encodeURIComponent(id)}`,
-    signal,
-  );
-}
-
-export function getCategories(signal?: AbortSignal) {
-  return readResponse<string[]>(`${API_URL}/products/category-list`, signal);
-}
-
-export function getProductsByCategory(
-  category: string,
+export async function getProduct(
+  id: string,
   signal?: AbortSignal,
-) {
-  const safeCategory = encodeURIComponent(category);
-  const url = `${API_URL}/products/category/${safeCategory}`;
+): Promise<Product> {
+  const url = new URL(`${API_URL}/products/${encodeURIComponent(id)}`);
+  const product = await requestJson<Product>(url, signal);
 
-  return readResponse<ProductsResponse>(url, signal);
+  return prepareProduct(product);
 }

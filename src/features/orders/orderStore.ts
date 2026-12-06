@@ -11,8 +11,12 @@ export const useOrderStore = create<OrderState>()(
   persist(
     (set) => ({
       orders: [],
+
+
       addOrder: (order) =>
-        set((state) => ({ orders: [order, ...state.orders] })),
+        set((state) => ({ 
+          orders: [order, ...state.orders], 
+        })),
     }),
     {
       name: "little-market-orders",
