@@ -7,18 +7,28 @@ import type { Product } from "../../types/product";
 
 type ProductCardProps = {
   product: Product;
+  onAddedToCart?: () => void;
 };
 
-export default function ProductCard({ product }: ProductCardProps) {
+export default function ProductCard({
+  product,
+  onAddedToCart,
+}: ProductCardProps) {
   const addItem = useCartStore((state) => state.addItem);
   const wishlist = useWishlistStore((state) => state.items);
   const toggleWishlist = useWishlistStore((state) => state.toggleItem);
 
   const isSaved = wishlist.some((item) => item.id === product.id);
+
   const originalPrice =
     product.discountPercentage > 0
       ? product.price / (1 - product.discountPercentage / 100)
       : null;
+
+  function handleAddToCart() {
+    addItem(product);
+    onAddedToCart?.();
+  }
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-lg border border-stone-200 bg-white transition hover:-translate-y-0.5 hover:shadow-lg">
@@ -84,6 +94,7 @@ export default function ProductCard({ product }: ProductCardProps) {
             <strong className="text-sm sm:text-base">
               {formatCurrency(product.price)}
             </strong>
+
             {originalPrice !== null && (
               <span className="text-xs text-stone-400 line-through">
                 {formatCurrency(originalPrice)}
@@ -94,7 +105,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           <button
             type="button"
             disabled={product.stock <= 0}
-            onClick={() => addItem(product)}
+            onClick={handleAddToCart}
             className="min-h-10 w-full rounded bg-orange-500 px-3 py-2 text-xs font-semibold text-white hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:bg-stone-300 sm:text-sm"
           >
             {product.stock > 0 ? "Add to cart" : "Out of stock"}

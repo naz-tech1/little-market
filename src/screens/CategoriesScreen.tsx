@@ -10,6 +10,8 @@ import { useCatalogProducts } from "../hooks/useStoreProducts";
 import { formatCurrency } from "../lib/formatCurrency";
 import type { Product } from "../types/product";
 
+const MAX_PRICE = 500_000;
+
 const DEPARTMENTS = [
   {
     id: "appliances",
@@ -114,7 +116,6 @@ type FilterPanelProps = {
   products: Product[];
   selectedDepartments: string[];
   maxPrice: number;
-  priceCeiling: number;
   inStockOnly: boolean;
   onToggleDepartment: (departmentId: string) => void;
   onChangePrice: (value: number) => void;
@@ -127,7 +128,6 @@ function FilterPanel({
   products,
   selectedDepartments,
   maxPrice,
-  priceCeiling,
   inStockOnly,
   onToggleDepartment,
   onChangePrice,
@@ -158,10 +158,10 @@ function FilterPanel({
         <input
           id={`${idPrefix}-price`}
           type="range"
-          min="0"
-          max={priceCeiling || 1}
-          step="1"
-          value={Math.min(maxPrice, priceCeiling || maxPrice)}
+          min={0}
+          max={MAX_PRICE}
+          step={5_000}
+          value={maxPrice}
           onChange={(event) => onChangePrice(Number(event.target.value))}
           className="w-full accent-orange-600"
         />
@@ -245,17 +245,13 @@ export default function CategoriesScreen() {
     routeCategory,
   );
 
-  const priceCeiling = Math.ceil(
-    Math.max(...products.map((product) => product.price), 1),
-  );
-
   const requestedMaxPrice = Number(
-    searchParams.get("maxPrice") ?? priceCeiling,
+    searchParams.get("maxPrice") ?? MAX_PRICE,
   );
 
   const maxPrice = Number.isFinite(requestedMaxPrice)
-    ? Math.min(Math.max(0, requestedMaxPrice), priceCeiling)
-    : priceCeiling;
+    ? Math.min(Math.max(0, requestedMaxPrice), MAX_PRICE)
+    : MAX_PRICE;
 
   const inStockOnly = searchParams.get("inStock") === "1";
   const requestedSort = searchParams.get("sort");
@@ -294,7 +290,7 @@ export default function CategoriesScreen() {
     }
 
     if (changes.maxPrice !== undefined) {
-      if (changes.maxPrice >= priceCeiling) {
+      if (changes.maxPrice >= MAX_PRICE) {
         nextParams.delete("maxPrice");
       } else {
         nextParams.set("maxPrice", String(changes.maxPrice));
@@ -359,11 +355,9 @@ export default function CategoriesScreen() {
     products,
     selectedDepartments,
     maxPrice,
-    priceCeiling,
     inStockOnly,
     onToggleDepartment: toggleDepartment,
-    onChangePrice: (value: number) =>
-      updateFilters({ maxPrice: value }),
+    onChangePrice: (value: number) => updateFilters({ maxPrice: value }),
     onToggleStock: () =>
       updateFilters({ inStockOnly: !inStockOnly }),
     onClearFilters: () => navigate("/categories"),
@@ -410,10 +404,7 @@ export default function CategoriesScreen() {
         <div className="grid items-start gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
           {/* Desktop sidebar stays below the sticky site header while scrolling. */}
           <aside className="hidden self-start lg:sticky lg:top-32 lg:block lg:max-h-[calc(100dvh-9rem)] lg:overflow-y-auto">
-            <FilterPanel
-              idPrefix="desktop"
-              {...filterPanelProps}
-            />
+            <FilterPanel idPrefix="desktop" {...filterPanelProps} />
           </aside>
 
           <div className="min-w-0">
@@ -432,10 +423,7 @@ export default function CategoriesScreen() {
               </summary>
 
               <div className="border-t border-stone-200 p-3">
-                <FilterPanel
-                  idPrefix="mobile"
-                  {...filterPanelProps}
-                />
+                <FilterPanel idPrefix="mobile" {...filterPanelProps} />
               </div>
             </details>
 
@@ -468,7 +456,7 @@ export default function CategoriesScreen() {
 
             {(selectedDepartments.length > 0 ||
               inStockOnly ||
-              maxPrice < priceCeiling) && (
+              maxPrice < MAX_PRICE) && (
               <div className="mb-4 flex flex-wrap items-center gap-2">
                 {selectedDepartments.map((id) => (
                   <button
@@ -489,7 +477,7 @@ export default function CategoriesScreen() {
                   </span>
                 )}
 
-                {maxPrice < priceCeiling && (
+                {maxPrice < MAX_PRICE && (
                   <span className="rounded-full bg-orange-100 px-3 py-1.5 text-xs text-orange-900">
                     Up to {formatCurrency(maxPrice)}
                   </span>
@@ -508,14 +496,18 @@ export default function CategoriesScreen() {
             {visibleProducts.length > 0 ? (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 xl:grid-cols-4">
                 {visibleProducts.map((product) => (
-                  <ProductCard key={product.id} product={product} />
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    onAddedToCart={() => {
+                      window.alert(`${product.title} was added to your cart.`);
+                    }}
+                  />
                 ))}
               </div>
             ) : (
               <div className="rounded-lg bg-white p-8 text-center sm:p-10">
-                <h2 className="font-bold">
-                  No products match these filters
-                </h2>
+                <h2 className="font-bold">No products match these filters</h2>
                 <p className="mt-2 text-sm text-stone-600">
                   Try another department or clear your filters. Some
                   departments don’t have matching products in the demo
