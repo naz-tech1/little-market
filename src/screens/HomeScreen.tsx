@@ -44,6 +44,10 @@ export default function HomeScreen() {
     setSearchParams(params);
   }
 
+  function handleProductAdded(productTitle: string) {
+    window.alert(`${productTitle} was added to your cart.`);
+  }
+
   return (
     <div className="space-y-8">
       <section className="overflow-hidden rounded-xl bg-[#402016] text-white">
@@ -85,7 +89,10 @@ export default function HomeScreen() {
       <section aria-labelledby="departments-heading">
         <div className="mb-4 flex items-end justify-between">
           <div>
-            <h2 id="departments-heading" className="text-xl font-bold sm:text-2xl">
+            <h2
+              id="departments-heading"
+              className="text-xl font-bold sm:text-2xl"
+            >
               Shop by department
             </h2>
             <p className="mt-1 text-sm text-stone-600">
@@ -160,13 +167,20 @@ export default function HomeScreen() {
         </div>
 
         {productsQuery.isPending && (
-          <p role="status" aria-live="polite" className="rounded-lg bg-white p-10 text-center text-stone-600">
+          <p
+            role="status"
+            aria-live="polite"
+            className="rounded-lg bg-white p-10 text-center text-stone-600"
+          >
             Loading products…
           </p>
         )}
 
         {productsQuery.isError && (
-          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          <p
+            role="alert"
+            className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+          >
             Products could not be loaded. Check your connection and try again.
           </p>
         )}
@@ -185,7 +199,11 @@ export default function HomeScreen() {
 
             <div className="grid grid-cols-2 gap-3 min-[480px]:gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
               {products.map((product) => (
-                <ProductCard key={product.id} product={product} />
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  onAddedToCart={() => handleProductAdded(product.title)}
+                />
               ))}
             </div>
 
@@ -201,7 +219,11 @@ export default function HomeScreen() {
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded bg-orange-500 px-6 py-3 text-sm font-bold text-white hover:bg-orange-600 disabled:cursor-wait disabled:opacity-70"
                 >
                   {productsQuery.isFetchingNextPage && (
-                    <LoaderCircle size={18} className="animate-spin" aria-hidden="true" />
+                    <LoaderCircle
+                      size={18}
+                      className="animate-spin"
+                      aria-hidden="true"
+                    />
                   )}
                   {productsQuery.isFetchingNextPage
                     ? "Loading 20 products…"
@@ -211,7 +233,10 @@ export default function HomeScreen() {
             )}
 
             {productsQuery.isSuccess && !productsQuery.hasNextPage && (
-              <p role="status" className="mt-6 text-center text-sm text-stone-500">
+              <p
+                role="status"
+                className="mt-6 text-center text-sm text-stone-500"
+              >
                 You’ve reached the end of the products.
               </p>
             )}
