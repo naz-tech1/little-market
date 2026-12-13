@@ -10,7 +10,12 @@ import { useCatalogProducts } from "../hooks/useStoreProducts";
 import { formatCurrency } from "../lib/formatCurrency";
 import type { Product } from "../types/product";
 
-const MAX_PRICE = 500_000;
+// Product prices are stored in sample-price units.
+// formatCurrency displays each unit as 1,000 NGN, so ₦500,000 is 500 units.
+const MAX_PRICE_IN_NAIRA = 500_000;
+const NAIRA_PER_SAMPLE_UNIT = 1_000;
+const MAX_PRICE = MAX_PRICE_IN_NAIRA / NAIRA_PER_SAMPLE_UNIT;
+const PRICE_STEP = 5_000 / NAIRA_PER_SAMPLE_UNIT;
 
 const DEPARTMENTS = [
   {
@@ -160,7 +165,7 @@ function FilterPanel({
           type="range"
           min={0}
           max={MAX_PRICE}
-          step={5_000}
+          step={PRICE_STEP}
           value={maxPrice}
           onChange={(event) => onChangePrice(Number(event.target.value))}
           className="w-full accent-orange-600"
@@ -170,6 +175,10 @@ function FilterPanel({
           <span>{formatCurrency(0)}</span>
           <span>Up to {formatCurrency(maxPrice)}</span>
         </div>
+
+        <p className="mt-2 text-xs text-stone-500">
+          Range: {formatCurrency(0)}–{formatCurrency(MAX_PRICE)}
+        </p>
       </fieldset>
 
       <fieldset className="border-b border-stone-200 pb-5">
@@ -245,6 +254,8 @@ export default function CategoriesScreen() {
     routeCategory,
   );
 
+  // maxPrice in the URL and filter logic uses sample-price units.
+  // formatCurrency converts those units to the displayed NGN amount.
   const requestedMaxPrice = Number(
     searchParams.get("maxPrice") ?? MAX_PRICE,
   );
